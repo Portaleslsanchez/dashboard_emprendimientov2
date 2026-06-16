@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CuidadorHub — Dashboard de Impacto</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --tec-navy:   #003865;
+      --tec-blue:   #0058A5;
+      --tec-gold:   #F5A800;
+      --tec-light:  #E8F1FA;
+      --success:    #22c55e;
+      --warning:    #f59e0b;
+      --danger:     #ef4444;
+      --text-dark:  #1e293b;
+      --text-mid:   #64748b;
+      --bg:         #f1f5f9;
+      --card:       #ffffff;
+      --radius:     14px;
+      --shadow:     0 2px 16px rgba(0,56,101,.10);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-dark); min-height: 100vh; }
+
+    /* ── TOPBAR ── */
+    .topbar {
+      background: var(--tec-navy);
+      padding: 0 32px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-brand { display: flex; align-items: center; gap: 14px; }
+    .topbar-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: var(--tec-gold);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; color: var(--tec-navy);
+    }
+    .topbar-title { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .topbar-sub   { color: rgba(255,255,255,.55); font-size: 12px; margin-top: 1px; }
+    .topbar-badge {
+      background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+      color: #fff; font-size: 12px; padding: 4px 12px; border-radius: 20px;
+    }
+
+    /* ── TABS ── */
+    .tab-bar {
+      background: var(--card);
+      border-bottom: 2px solid #e2e8f0;
+      padding: 0 32px;
+      display: flex;
+      gap: 4px;
+      position: sticky; top: 64px; z-index: 90;
+    }
+    .tab-btn {
+      padding: 16px 22px 14px;
+      font-size: 13px; font-weight: 600;
+      color: var(--text-mid);
+      border: none; background: transparent;
+      cursor: pointer; border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      display: flex; align-items: center; gap: 8px;
+      transition: color .15s, border-color .15s;
+    }
+    .tab-btn:hover { color: var(--tec-blue); }
+    .tab-btn.active { color: var(--tec-navy); border-bottom-color: var(--tec-blue); }
+    .tab-btn .tab-icon { font-size: 16px; }
+    .tab-btn .tab-count {
+      background: var(--tec-light); color: var(--tec-blue);
+      font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px;
+    }
+    .tab-btn.active .tab-count { background: var(--tec-blue); color: #fff; }
+
+    /* ── TAB PANELS ── */
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── LAYOUT ── */
+    .wrapper { max-width: 1200px; margin: 0 auto; padding: 32px 24px 60px; }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 22px; font-weight: 800; color: var(--tec-navy); letter-spacing: -.5px; }
+    .page-header p  { color: var(--text-mid); margin-top: 6px; font-size: 13px; }
+    .date-pill {
+      display: inline-block; margin-top: 10px;
+      background: var(--tec-light); color: var(--tec-blue);
+      font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px;
+    }
+
+    /* ── SECTION TITLE ── */
+    .section-label {
+      display: flex; align-items: center; gap: 10px;
+      margin: 0 0 18px;
+    }
+    .section-label .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .section-label h2 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; }
+
+    /* ── KPI GRID ── */
+    .kpi-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .kpi-grid.wide { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+
+    /* ── KPI CARD ── */
+    .card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 22px 22px 18px;
+      border-top: 4px solid transparent;
+      transition: transform .15s, box-shadow .15s;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 6px 28px rgba(0,56,101,.14); }
+    .card.blue   { border-top-color: var(--tec-blue); }
+    .card.navy   { border-top-color: var(--tec-navy); }
+    .card.gold   { border-top-color: var(--tec-gold); }
+    .card.green  { border-top-color: var(--success); }
+
+    .card-icon-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .card-icon {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .bg-blue  { background: #e0edf8; }
+    .bg-navy  { background: #d6e4f0; }
+    .bg-gold  { background: #fef3d0; }
+    .bg-green { background: #dcfce7; }
+    .bg-purple{ background: #f3e8ff; }
+    .bg-amber { background: #fef9c3; }
+
+    .status-pill { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; }
+    .pill-on-track { background: #dcfce7; color: #15803d; }
+    .pill-progress { background: #fef9c3; color: #92400e; }
+
+    .card-label { font-size: 12px; color: var(--text-mid); font-weight: 500; margin-bottom: 6px; }
+    .card-value { font-size: 28px; font-weight: 800; color: var(--tec-navy); letter-spacing: -1px; line-height: 1; }
+    .card-unit  { font-size: 13px; font-weight: 500; color: var(--text-mid); margin-left: 3px; }
+    .card-meta  { font-size: 11px; color: var(--text-mid); margin-top: 8px; }
+    .card-meta strong { color: var(--tec-blue); }
+
+    .progress-wrap { margin-top: 14px; }
+    .progress-top  { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-mid); margin-bottom: 5px; }
+    .progress-bar  { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; }
+    .fill-blue   { background: var(--tec-blue); }
+    .fill-gold   { background: var(--tec-gold); }
+    .fill-green  { background: var(--success); }
+    .fill-amber  { background: var(--warning); }
+    .fill-purple { background: #7c3aed; }
+
+    /* ── CHART CARD ── */
+    .chart-card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 24px;
+      border-top: 4px solid var(--tec-blue);
+    }
+    .chart-card h3 { font-size: 14px; font-weight: 700; color: var(--tec-navy); margin-bottom: 4px; }
+    .chart-card p  { font-size: 12px; color: var(--text-mid); margin-bottom: 18px; }
+    .chart-grid { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+
+    /* ── IMPACT CARD ── */
+    .impact-card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 24px;
+      display: flex; gap: 20px; align-items: flex-start;
+      border-left: 5px solid var(--tec-gold);
+    }
+    .impact-card.env { border-left-color: var(--success); }
+    .impact-card-icon { font-size: 32px; }
+    .impact-card-body { flex: 1; }
+    .impact-card-body .code { font-size: 10px; color: var(--text-mid); font-weight: 700; letter-spacing: .8px; margin-bottom: 4px; }
+    .impact-card-body h3 { font-size: 15px; font-weight: 700; color: var(--tec-navy); margin-bottom: 8px; }
+    .impact-card-body p { font-size: 12px; color: var(--text-mid); line-height: 1.6; }
+    .metric-row { display: flex; gap: 32px; flex-wrap: wrap; margin-top: 16px; }
+    .metric-item .label { font-size: 11px; color: var(--text-mid); margin-bottom: 3px; }
+    .metric-item .value { font-size: 24px; font-weight: 800; color: var(--tec-navy); letter-spacing: -.5px; }
+    .metric-item .value.green { color: var(--success); }
+    .metric-item .unit { font-size: 12px; font-weight: 500; color: var(--text-mid); margin-left: 3px; }
+    .impact-tags { margin-top: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 10px; background: var(--tec-light); color: var(--tec-blue); }
+    .tag.green-tag { background: #dcfce7; color: #15803d; }
+
+    /* ── SUMMARY BAR ── */
+    .summary-bar {
+      display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .summary-chip {
+      background: var(--card); border-radius: 10px; padding: 12px 18px;
+      box-shadow: var(--shadow); display: flex; align-items: center; gap: 10px;
+      border-left: 4px solid var(--tec-blue);
+    }
+    .summary-chip.gold  { border-left-color: var(--tec-gold); }
+    .summary-chip.green { border-left-color: var(--success); }
+    .summary-chip.purple{ border-left-color: #7c3aed; }
+    .chip-val { font-size: 20px; font-weight: 800; color: var(--tec-navy); }
+    .chip-lbl { font-size: 11px; color: var(--text-mid); font-weight: 500; }
+
+    .footer { text-align: center; margin-top: 48px; font-size: 11px; color: var(--text-mid); }
+    .footer span { color: var(--tec-blue); font-weight: 600; }
+
+    @media(max-width:640px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      .topbar-badge { display: none; }
+      .tab-btn { padding: 14px 12px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">CH</div>
+    <div>
+      <div class="topbar-title">CuidadorHub</div>
+      <div class="topbar-sub">Dashboard de Impacto · Equipo 8</div>
+    </div>
+  </div>
+  <div class="topbar-badge">Emprendimiento que Florece · MNA</div>
+</div>
+
+<!-- MVP BANNER -->
+<div style="background:#fef9c3;border-bottom:1px solid #fde68a;padding:8px 32px;display:flex;align-items:center;gap:10px;font-size:12px;color:#92400e">
+  <span style="font-size:15px">🚧</span>
+  <strong>MVP — Prototipo de Dashboard</strong> · Este tablero es un demo conceptual enfocado exclusivamente en los KPIs establecidos en la Actividad A9. Los datos mostrados son ilustrativos — serán reemplazados con información real durante el piloto en HU UANL.
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('resultados', this)">
+    <span class="tab-icon">📊</span> Resultados <span class="tab-count">10</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('social', this)">
+    <span class="tab-icon">❤️</span> Impacto Social <span class="tab-count">5</span>
+  </button>
+  <button class="tab-btn" onclick="switchTab('financiero', this)">
+    <span class="tab-icon">💊</span> Impacto Financiero y Ambiental <span class="tab-count">2</span>
+  </button>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 1 — RESULTADOS
+════════════════════════════════════════════ -->
+<div id="tab-resultados" class="tab-panel active">
+<div class="wrapper">
+
+  <div class="page-header">
+    <h1>Indicadores de Resultados</h1>
+    <p>Outputs que CuidadorHub produce directamente como organización — controlables y medibles mensualmente.</p>
+    <div class="date-pill">📅 Semana 9 · Año 1 Piloto · Monterrey, N.L.</div>
+  </div>
+
+  <!-- Summary chips -->
+  <div class="summary-bar">
+    <div class="summary-chip"><div><div class="chip-val">67</div><div class="chip-lbl">Usuarios activos (MAU)</div></div></div>
+    <div class="summary-chip gold"><div><div class="chip-val">$38k</div><div class="chip-lbl">MRR mensual (MXN)</div></div></div>
+    <div class="summary-chip green"><div><div class="chip-val">$118</div><div class="chip-lbl">CAC actual (MXN)</div></div></div>
+    <div class="summary-chip purple"><div><div class="chip-val">2.1:1</div><div class="chip-lbl">Ratio LTV/CAC</div></div></div>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="card blue">
+      <div class="card-icon-row"><div class="card-icon bg-blue">👥</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R1 — Usuarios Activos Mensuales (MAU)</div>
+      <div class="card-value">67<span class="card-unit">cuidadores</span></div>
+      <div class="card-meta">Meta mes 6: <strong>≥ 100</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>67%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" style="width:67%"></div></div>
+      </div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon-row"><div class="card-icon bg-blue">📱</div><span class="status-pill pill-on-track">En meta</span></div>
+      <div class="card-label">R2 — Sesiones promedio / usuario</div>
+      <div class="card-value">3.4<span class="card-unit">ses/sem</span></div>
+      <div class="card-meta">Meta: <strong>≥ 3 sesiones/semana</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>100%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="card navy">
+      <div class="card-icon-row"><div class="card-icon bg-navy">🏥</div><span class="status-pill pill-on-track">En meta</span></div>
+      <div class="card-label">R3 — Alianzas hospitalarias firmadas</div>
+      <div class="card-value">1<span class="card-unit">hospital</span></div>
+      <div class="card-meta">Meta mes 3: <strong>≥ 1 (HU UANL)</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>100%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div>
+      </div>
+    </div>
+    <div class="card gold">
+      <div class="card-icon-row"><div class="card-icon bg-gold">💰</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R4 — Ingresos Mensuales Recurrentes (MRR)</div>
+      <div class="card-value">$38k<span class="card-unit">MXN/mes</span></div>
+      <div class="card-meta">Meta equilibrio mes 18: <strong>~$202k MXN</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>19%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-amber" style="width:19%"></div></div>
+      </div>
+    </div>
+    <div class="card gold">
+      <div class="card-icon-row"><div class="card-icon bg-gold">🛒</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R5 — Ventas mensuales (transacciones)</div>
+      <div class="card-value">31<span class="card-unit">trans/mes</span></div>
+      <div class="card-meta">Meta mes 6: <strong>≥ 50 transacciones</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>62%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-amber" style="width:62%"></div></div>
+      </div>
+    </div>
+    <div class="card green">
+      <div class="card-icon-row"><div class="card-icon bg-green">📣</div><span class="status-pill pill-on-track">En meta</span></div>
+      <div class="card-label">R6 — CAC (Costo de Adquisición de Cliente)</div>
+      <div class="card-value">$118<span class="card-unit">MXN</span></div>
+      <div class="card-meta">Meta mes 12: <strong>≤ $150 MXN</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Eficiencia</span><span>79%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-green" style="width:79%"></div></div>
+      </div>
+    </div>
+    <div class="card green">
+      <div class="card-icon-row"><div class="card-icon bg-green">📈</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R7 — Ratio LTV / CAC</div>
+      <div class="card-value">2.1<span class="card-unit">: 1</span></div>
+      <div class="card-meta">Meta mes 18: <strong>≥ 3:1</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>70%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" style="width:70%"></div></div>
+      </div>
+    </div>
+    <div class="card navy">
+      <div class="card-icon-row"><div class="card-icon bg-navy">🧠</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R8 — Consultas psicológicas brindadas</div>
+      <div class="card-value">18<span class="card-unit">ses/mes</span></div>
+      <div class="card-meta">Meta mes 6: <strong>≥ 30 sesiones/mes</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>60%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" style="width:60%"></div></div>
+      </div>
+    </div>
+    <div class="card blue">
+      <div class="card-icon-row"><div class="card-icon bg-blue">📄</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R9 — Ayudas en trámites con hospital brindadas</div>
+      <div class="card-value">42<span class="card-unit">trámites/mes</span></div>
+      <div class="card-meta">Meta mes 6: <strong>≥ 80 trámites/mes</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>53%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" style="width:53%"></div></div>
+      </div>
+    </div>
+    <div class="card gold">
+      <div class="card-icon-row"><div class="card-icon bg-gold">🤝</div><span class="status-pill pill-progress">En progreso</span></div>
+      <div class="card-label">R10 — Donaciones recibidas</div>
+      <div class="card-value">$14k<span class="card-unit">MXN/mes</span></div>
+      <div class="card-meta">Meta mes 12: <strong>≥ $50k MXN/mes</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>28%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-amber" style="width:28%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:20px">
+    <div class="chart-card">
+      <h3>Crecimiento de Usuarios Activos (MAU)</h3>
+      <p>Últimos 6 meses — objetivo mes 6: 100 cuidadores</p>
+      <canvas id="chartMAU" height="160"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>MRR vs Meta de Equilibrio</h3>
+      <p>Ingresos mensuales acumulados en MXN</p>
+      <canvas id="chartMRR" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="footer"><p><span>CuidadorHub</span> · Equipo 8 · Emprendimiento que Florece · MNA Tec de Monterrey · 2026</p></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 2 — IMPACTO SOCIAL
+════════════════════════════════════════════ -->
+<div id="tab-social" class="tab-panel">
+<div class="wrapper">
+
+  <div class="page-header">
+    <h1>Impacto Social</h1>
+    <p>Cambio real en la vida de los cuidadores perihospitalarios — medido con instrumentos validados.</p>
+    <div class="date-pill">📅 Instrumento: PSS-10 · Likert 1–5 · Encuesta de salida</div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-chip purple"><div><div class="chip-val">−18%</div><div class="chip-lbl">Reducción de estrés (PSS-10)</div></div></div>
+    <div class="summary-chip purple"><div><div class="chip-val">74%</div><div class="chip-lbl">Claridad proceso médico</div></div></div>
+    <div class="summary-chip purple"><div><div class="chip-val">81%</div><div class="chip-lbl">Bienestar nutricional</div></div></div>
+  </div>
+
+  <div class="kpi-grid wide">
+    <div class="card" style="border-top-color:#7c3aed">
+      <div class="card-icon-row"><div class="card-icon bg-purple">🧘</div><span class="status-pill" style="background:#f3e8ff;color:#7c3aed">Trimestral · PSS-10</span></div>
+      <div class="card-label">IS1 — Reducción de Estrés Percibido</div>
+      <div class="card-value">−18<span class="card-unit">% pts</span></div>
+      <div class="card-meta">Escala PSS-10 (Cohen, 1983) · Línea base vs mes 3 · Meta: <strong>reducción significativa</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Reducción lograda</span><span>60%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-purple" style="width:60%"></div></div>
+      </div>
+    </div>
+    <div class="card" style="border-top-color:#7c3aed">
+      <div class="card-icon-row"><div class="card-icon bg-purple">📋</div><span class="status-pill" style="background:#f3e8ff;color:#7c3aed">Mensual · Encuesta</span></div>
+      <div class="card-label">IS2 — Claridad sobre proceso médico</div>
+      <div class="card-value">74<span class="card-unit">%</span></div>
+      <div class="card-meta">% que entienden pasos de atención tras usar la app · Meta: <strong>≥ 80%</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>93%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-purple" style="width:93%"></div></div>
+      </div>
+    </div>
+    <div class="card" style="border-top-color:#7c3aed">
+      <div class="card-icon-row"><div class="card-icon bg-purple">❤️</div><span class="status-pill" style="background:#f3e8ff;color:#7c3aed">Mensual · Likert</span></div>
+      <div class="card-label">IS3 — Mejora en Bienestar Emocional</div>
+      <div class="card-value">68<span class="card-unit">%</span></div>
+      <div class="card-meta">% reportan mejora en escala Likert 1–5 · Meta: <strong>≥ 70%</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>97%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-purple" style="width:97%"></div></div>
+      </div>
+    </div>
+    <div class="card" style="border-top-color:#7c3aed">
+      <div class="card-icon-row"><div class="card-icon bg-purple">🏠</div><span class="status-pill" style="background:#f3e8ff;color:#7c3aed">Mensual · Registro</span></div>
+      <div class="card-label">IS4 — Uso del Centro de Día</div>
+      <div class="card-value">54<span class="card-unit">%</span></div>
+      <div class="card-meta">% usan el espacio ≥ 2 veces/semana · Meta: <strong>≥ 60%</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>90%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-purple" style="width:90%"></div></div>
+      </div>
+    </div>
+    <div class="card" style="border-top-color:#7c3aed">
+      <div class="card-icon-row"><div class="card-icon bg-purple">🥗</div><span class="status-pill" style="background:#f3e8ff;color:#7c3aed">Mensual · Likert</span></div>
+      <div class="card-label">IS5 — Bienestar Nutricional en el Hub</div>
+      <div class="card-value">81<span class="card-unit">%</span></div>
+      <div class="card-meta">% reportan sentirse bien alimentados y descansados (Likert ≥ 4/5) · Meta: <strong>≥ 75%</strong></div>
+      <div class="progress-wrap">
+        <div class="progress-top"><span>Avance</span><span>100%</span></div>
+        <div class="progress-bar"><div class="progress-fill fill-green" style="width:100%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histórico -->
+  <div class="section-label" style="margin-top:36px">
+    <div class="dot" style="background:#7c3aed"></div>
+    <h2 style="color:#7c3aed">Evolución Histórica — 6 Meses</h2>
+    <div class="count" style="background:#f3e8ff;color:#7c3aed">IS1–IS5</div>
+  </div>
+
+  <div class="chart-card" style="border-top-color:#7c3aed; margin-bottom:16px">
+    <h3>Tendencia de todos los indicadores sociales</h3>
+    <p>Progreso mensual de IS1–IS5 · Ene–Jun 2026</p>
+    <canvas id="chartHistoricoSocial" height="200"></canvas>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card" style="border-top-color:#7c3aed">
+      <h3>IS1 — Reducción de Estrés (PSS-10)</h3>
+      <p>% de reducción acumulada vs línea base — medición trimestral</p>
+      <canvas id="chartIS1" height="160"></canvas>
+    </div>
+    <div class="chart-card" style="border-top-color:#7c3aed">
+      <h3>IS4 — Uso del Centro de Día</h3>
+      <p>% de cuidadores que asisten ≥ 2 veces/semana</p>
+      <canvas id="chartIS4" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-card" style="border-top-color:#7c3aed; margin-top:16px; max-width:520px; margin-left:auto; margin-right:auto">
+    <h3>Distribución de Indicadores Sociales</h3>
+    <p>Estado actual como % de avance hacia la meta por indicador</p>
+    <canvas id="chartRadar" height="260"></canvas>
+  </div>
+
+  <div class="footer"><p><span>CuidadorHub</span> · Equipo 8 · Emprendimiento que Florece · MNA Tec de Monterrey · 2026</p></div>
+</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     TAB 3 — IMPACTO FINANCIERO Y AMBIENTAL
+════════════════════════════════════════════ -->
+<div id="tab-financiero" class="tab-panel">
+<div class="wrapper">
+
+  <div class="page-header">
+    <h1>Impacto Financiero y Ambiental</h1>
+    <p>Valor social cuantificado en términos monetarios (SROI) y huella ambiental evitada.</p>
+    <div class="date-pill">📅 Instrumentos: GIIN IRIS+ · Factor IPCC 2023 · Social Value UK</div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-chip gold"><div><div class="chip-val">3.5:1</div><div class="chip-lbl">SROI estimado</div></div></div>
+    <div class="summary-chip gold"><div><div class="chip-val">$132k</div><div class="chip-lbl">Ahorro anual al sistema (MXN)</div></div></div>
+    <div class="summary-chip green"><div><div class="chip-val">176 kg</div><div class="chip-lbl">CO₂ evitado / mes</div></div></div>
+    <div class="summary-chip green"><div><div class="chip-val">~84</div><div class="chip-lbl">Traslados evitados / mes</div></div></div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; gap:16px">
+
+    <!-- IF1 SROI -->
+    <div class="impact-card">
+      <div class="impact-card-icon">💊</div>
+      <div class="impact-card-body">
+        <div class="code">IF1 · SROI — IMPACTO FINANCIERO</div>
+        <h3>Costo Médico Evitado por Agotamiento del Cuidador</h3>
+        <p>Estimación anual en MXN del ahorro en consultas de urgencias y hospitalizaciones del cuidador, atribuibles a la intervención preventiva de CuidadorHub. Estudios demuestran que el cuidador no atendido tiene 2.5× más probabilidad de requerir atención médica urgente (Zarit, 2002). Cada hospitalización evitada representa un ahorro estimado de <strong>$8,000–$15,000 MXN</strong> al sistema de salud.</p>
+        <div class="metric-row">
+          <div class="metric-item">
+            <div class="label">Hospitalizaciones evitadas (est. anual)</div>
+            <div class="value">~12 <span class="unit">eventos</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="label">Ahorro estimado al sistema de salud</div>
+            <div class="value">$132k <span class="unit">MXN/año</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="label">SROI estimado</div>
+            <div class="value green">3.5 : 1</div>
+          </div>
+          <div class="metric-item">
+            <div class="label">Horizonte de medición</div>
+            <div class="value" style="font-size:16px">Mes 12+</div>
+          </div>
+        </div>
+        <div class="impact-tags">
+          <span class="tag">GIIN IRIS+</span>
+          <span class="tag">Social Value UK</span>
+          <span class="tag">Zarit, 2002</span>
+          <span class="tag">Requiere datos clínicos HU UANL</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- IA1 Ambiental -->
+    <div class="impact-card env">
+      <div class="impact-card-icon">🌱</div>
+      <div class="impact-card-body">
+        <div class="code">IA1 · IMPACTO AMBIENTAL</div>
+        <h3>Traslados Evitados al Hospital</h3>
+        <p>Número de viajes eliminados mensualmente porque la app resolvió consultas de información que antes requerían desplazamiento al hospital. Con el factor IPCC de <strong>0.21 kg CO₂/km</strong> en transporte urbano y una distancia promedio de 10 km por viaje, se estima la huella ambiental evitada mensualmente.</p>
+        <div class="metric-row">
+          <div class="metric-item">
+            <div class="label">Traslados evitados / mes</div>
+            <div class="value">~84 <span class="unit">viajes</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="label">CO₂ no emitido (est. mensual)</div>
+            <div class="value green">176 <span class="unit">kg CO₂</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="label">Distancia promedio evitada</div>
+            <div class="value">10 <span class="unit">km/viaje</span></div>
+          </div>
+          <div class="metric-item">
+            <div class="label">CO₂ evitado anual (est.)</div>
+            <div class="value green">2,112 <span class="unit">kg CO₂</span></div>
+          </div>
+        </div>
+        <div class="impact-tags">
+          <span class="tag green-tag">Factor IPCC 2023</span>
+          <span class="tag green-tag">Lean Impact</span>
+          <span class="tag green-tag">Medición mensual</span>
+          <span class="tag green-tag">Transporte urbano MTY</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid" style="margin-top:20px">
+    <div class="chart-card" style="border-top-color:var(--tec-gold)">
+      <h3>SROI — Inversión vs Valor Social Generado</h3>
+      <p>Comparativa acumulada a 12 meses (MXN)</p>
+      <canvas id="chartSROI" height="160"></canvas>
+    </div>
+    <div class="chart-card" style="border-top-color:var(--success)">
+      <h3>CO₂ Evitado Mensual (kg)</h3>
+      <p>Proyección acumulada primer año</p>
+      <canvas id="chartCO2" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="footer"><p><span>CuidadorHub</span> · Equipo 8 · Emprendimiento que Florece · MNA Tec de Monterrey · 2026</p></div>
+</div>
+</div>
+
+<!-- ── SCRIPTS ── -->
+<script>
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  const navy = '#003865', blue = '#0058A5', gold = '#F5A800', green = '#22c55e', purple = '#7c3aed';
+
+  // Chart MAU
+  new Chart(document.getElementById('chartMAU'), {
+    type: 'bar',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun*'],
+      datasets: [{
+        label: 'MAU', data: [12, 25, 38, 50, 61, 67],
+        backgroundColor: [blue,blue,blue,blue,blue,gold], borderRadius: 6,
+      }, {
+        label: 'Meta', data: [null,null,null,null,null,100],
+        type: 'line', borderColor: green, borderDash:[5,4], borderWidth:2, pointRadius:4, fill:false,
+      }]
+    },
+    options: { plugins:{legend:{labels:{font:{size:11}}}},
+      scales:{ y:{beginAtZero:true,max:120,grid:{color:'#f1f5f9'},ticks:{font:{size:11}}},
+               x:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+
+  // Chart MRR
+  new Chart(document.getElementById('chartMRR'), {
+    type: 'line',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun*'],
+      datasets: [{
+        label: 'MRR Real', data: [8000,14000,20500,28000,34000,38000],
+        borderColor: blue, backgroundColor:'rgba(0,88,165,.10)', fill:true, tension:.4, borderWidth:2, pointRadius:4,
+      },{
+        label: 'Meta equilibrio', data: [202000,202000,202000,202000,202000,202000],
+        borderColor: gold, borderDash:[6,4], borderWidth:2, pointRadius:0, fill:false,
+      }]
+    },
+    options: { plugins:{legend:{labels:{font:{size:11}}}},
+      scales:{ y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{size:11},callback:v=>'$'+(v/1000).toFixed(0)+'k'}},
+               x:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+
+
+  // Chart Histórico Multi-línea IS1–IS5
+  new Chart(document.getElementById('chartHistoricoSocial'), {
+    type: 'line',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun*'],
+      datasets: [
+        { label: 'IS1 Estrés (% reducción)', data: [0,0,5,5,18,18],
+          borderColor:'#dc2626', backgroundColor:'transparent', tension:.4, borderWidth:2, pointRadius:3, borderDash:[4,3] },
+        { label: 'IS2 Claridad médica (%)', data: [45,52,58,64,70,74],
+          borderColor:'#2563eb', backgroundColor:'transparent', tension:.4, borderWidth:2, pointRadius:3 },
+        { label: 'IS3 Bienestar emocional (%)', data: [38,45,52,59,64,68],
+          borderColor: purple, backgroundColor:'rgba(124,58,237,.08)', fill:true, tension:.4, borderWidth:2, pointRadius:3 },
+        { label: 'IS4 Uso Centro de Día (%)', data: [20,30,38,45,50,54],
+          borderColor:'#0891b2', backgroundColor:'transparent', tension:.4, borderWidth:2, pointRadius:3 },
+        { label: 'IS5 Bienestar nutricional (%)', data: [60,65,70,75,78,81],
+          borderColor: green, backgroundColor:'transparent', tension:.4, borderWidth:2, pointRadius:3 },
+      ]
+    },
+    options: {
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, padding:16 } } },
+      scales:{
+        y:{ min:0, max:100, grid:{color:'#f1f5f9'}, ticks:{font:{size:11}, callback:v=>v+'%'} },
+        x:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+
+  // IS1 individual (trimestral)
+  new Chart(document.getElementById('chartIS1'), {
+    type: 'bar',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun*'],
+      datasets: [{
+        label: '% reducción estrés', data: [0,0,5,5,18,18],
+        backgroundColor:['#fca5a5','#fca5a5','#f87171','#f87171','#dc2626','#dc2626'], borderRadius:6,
+      }]
+    },
+    options: {
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ min:0, max:30, grid:{color:'#f1f5f9'}, ticks:{font:{size:11}, callback:v=>'-'+v+'%'} },
+        x:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+
+  // IS4 individual
+  new Chart(document.getElementById('chartIS4'), {
+    type: 'line',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun*'],
+      datasets: [{
+        label: '% uso Centro de Día', data: [20,30,38,45,50,54],
+        borderColor:'#0891b2', backgroundColor:'rgba(8,145,178,.10)', fill:true, tension:.4, borderWidth:2, pointRadius:4,
+      },{
+        label: 'Meta', data: [60,60,60,60,60,60],
+        borderColor:'#d1d5db', borderDash:[5,4], borderWidth:2, pointRadius:0, fill:false,
+      }]
+    },
+    options: {
+      plugins:{ legend:{labels:{font:{size:11}}} },
+      scales:{
+        y:{ min:0, max:80, grid:{color:'#f1f5f9'}, ticks:{font:{size:11}, callback:v=>v+'%'} },
+        x:{ grid:{display:false}, ticks:{font:{size:11}} }
+      }
+    }
+  });
+
+  // Chart Radar — Impacto Social
+  new Chart(document.getElementById('chartRadar'), {
+    type: 'radar',
+    data: {
+      labels: ['IS1 Estrés (PSS-10)', 'IS2 Claridad médica', 'IS3 Bienestar emocional', 'IS4 Uso Centro Día', 'IS5 Bienestar nutricional'],
+      datasets: [{
+        label: 'Avance actual (%)', data: [60, 93, 97, 90, 100],
+        borderColor: purple, backgroundColor:'rgba(124,58,237,.15)', borderWidth:2, pointRadius:5, pointBackgroundColor: purple,
+      },{
+        label: 'Meta (100%)', data: [100,100,100,100,100],
+        borderColor:'#e2e8f0', backgroundColor:'transparent', borderWidth:1, borderDash:[4,3], pointRadius:0,
+      }]
+    },
+    options: {
+      plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, padding:16 } } },
+      scales:{ r:{ min:0, max:100,
+        ticks:{ font:{size:10}, stepSize:25, callback:v=>v+'%' },
+        grid:{ color:'#e2e8f0' }, pointLabels:{ font:{size:11}, color:'#1e293b' }
+      }}
+    }
+  });
+
+  // Chart SROI
+  new Chart(document.getElementById('chartSROI'), {
+    type: 'bar',
+    data: {
+      labels: ['Inversión anual', 'Valor social generado'],
+      datasets: [{
+        data: [37714, 132000],
+        backgroundColor: [blue, gold], borderRadius: 8,
+      }]
+    },
+    options: { plugins:{legend:{display:false}},
+      scales:{ y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{size:11},callback:v=>'$'+(v/1000).toFixed(0)+'k'}},
+               x:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+
+  // Chart CO2
+  new Chart(document.getElementById('chartCO2'), {
+    type: 'bar',
+    data: {
+      labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+      datasets: [{
+        label: 'CO₂ evitado (kg)', data: [80,95,110,130,148,160,168,172,174,175,176,176],
+        backgroundColor: green, borderRadius: 6,
+      }]
+    },
+    options: { plugins:{legend:{labels:{font:{size:11}}}},
+      scales:{ y:{beginAtZero:true,grid:{color:'#f1f5f9'},ticks:{font:{size:11}}},
+               x:{grid:{display:false},ticks:{font:{size:11}}} } }
+  });
+</script>
+</body>
+</html>
